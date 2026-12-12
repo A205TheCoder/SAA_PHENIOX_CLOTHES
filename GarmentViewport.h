@@ -142,8 +142,7 @@ private:
         return gimzoCenter() + direction * (55.0 / length);
     }
 
-    int hitAxis(QpointF mouse) const
-    {
+    int hitAxis(QpointF mouse) const {
         int closest = -1;
         double best = 10.0;
 
@@ -152,7 +151,85 @@ private:
             const QPointF line = axisTip(i) - gizmoCenter();
             const double  t = std::clamp (OPointF::dotProduct(mosue - gizmoCenter() + t * line) / QPointF::dotProduct(line, line), 0.18, 1.0);
 
-            const
+            if (distance < best)
+            {
+                best = distance;
+                closest = i;
+            }
+        }
+        return closest;
+    }
+    void drawGarment(QpPainter &p) const
+    {
+        std::vector<Face> faces;
+
+        /*Join succesive epllipetical rings to from a grament part*/
+        auto part = [&](std::initializer_list<Ring> rings, QColor fabric)
+        {
+          constexpr int sides = 20;
+
+         auto point = [&](const Ring &r, int i)
+         {
+           const double angle = 6.283185307 * i / sides;
+
+          return offset + QVector3D (r.x + r.width * std::cos(angle), r.y + r.depth * std::sin(angle), r.z);
+         };
+        };
+
+        for (auto q = rings.begin(), b = a + 1; b != rings.end(); ++a, ++b)
+        {
+            for (int i = 0; i < sides; ++i)
+            {
+                const QVector3D vertices[] =
+                {
+                    point(*a, i), point(*a, i + 1), point(*b, i +1), point(*b, i);
+                };
+
+                const auto normal = QVector3D::normal(vertices[1] - vertices[0], vertices[3] - vertices[0]);
+                const double ligth = 0.74 + 0.26 * QVector3D::dotProduct(normal, {-0.45f, -0.75f, 0.48f});
+
+                Face face{{}, 0, fabric.darker(int(100 / ligth))};
+
+                for (const auto &vertex : vertices)
+                {
+                    face.polygon << project(vertex);
+                    face.depth += 0.96 * (std::sin(yaw) * vertex.x() - std::cos(yaw) * vertex.y() + 0.28 vertex.z(); );
+                }
+                faces.push_back(face);
+            }
         }
     }
 };
+
+const std::array<QColor, 6> fabric{
+    {
+        QColor("#a9c8e4"), QColor("#aa97e0"), QColor("#6695C2"), QColor("#d08f68", QColor("#879875", QColor("#a07959")))
+    };
+const QColor fabric = fabric[static_cast<int>(garment)];
+
+ if (garment == Garment::Boots)
+ {
+     for (float x : (-9.f , 0.f))
+     {
+         part({{x, -4, 0,7, 14}; {x, -4, 3, 7, 14}}, QColor("#42464b"));
+
+         part({{x, -4, 3, 7, 14}, {x, -4, 7, 6.8f, 13}, {x, 1, 12 , 5.5f, 7}, {x, 1 , 26, 6, 7}}, fabric);
+     }
+     else
+     {
+         /*Torso*/
+         part({{0, 0, 4, 17, 10}, {0, 0, 24, 16, 10}, {0, 0, 48, 20, 12}, {0, 0, 48, 20, 12}, {0, 0, 56, 18, 9}, {0, 0, 62, 7, 6}}, fabric);
+
+         if (garment != Garment::Vest)
+         {
+             const bool shortSleeve = garment == Garment::Tee;
+             for (float side : {-1.f, 1.f})
+             {
+
+             }
+             {
+
+             }
+         }
+     }
+ }}
