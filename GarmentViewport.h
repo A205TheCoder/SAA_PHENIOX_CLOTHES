@@ -1,8 +1,8 @@
 #pragma once
 
 #include <QMouseEvent>
-#include <Qpainter>
-#include <Qvector3D>
+#include <QPainter>
+#include <QVector3D>
 #include <QWidget>
 
 #include <algorithm>
@@ -22,11 +22,11 @@ public:
         setMouseTracking(true);
     }
 
-    void selectGarmemnt(Garment value)
+    void selectGarment(Garment value)
     {
         positions[static_cast<int>(garment)] = offset;
         garment = value;
-        offsets = positions[static_cast<int>(garment)];
+        offset = positions[static_cast<int>(garment)];
         update();
     }
 
@@ -37,18 +37,18 @@ public:
     }
 
 protected:
-    void paintEvent(QpaintEvent *) override
+    void paintEvent(QPaintEvent *) override
     {
-        Qpainter p(this);
-        p.setRenderHint(Qpainter::Antialiasing);
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
         p.fillRect(rect(), QColor("#212831"));
 
         /*Ground grid*/
-        p.setPen(QPen(Qcolor("#3540b"), 1));
+        p.setPen(QPen(QColor("#3540b"), 1));
         for (int i = -100; i <= 100; i += 10)
         {
-            p.drawLine(project({float(i), -100, 0})), project({float(i), 100, 0});
-            p.drawLine(project({-100, float(i), 0})), project({100, float(i), 0});
+            p.drawLine(project({float(i), -100, 0}), project({float(i), 100, 0}));
+            p.drawLine(project({-100, float(i), 0}), project({100, float(i), 0}));
         }
 
         drawGarment(p);
@@ -58,9 +58,9 @@ protected:
         for (int i = 0; i < 3; ++i)
         {
             const QPointF tip = axisTip(i);
-            const Qcolor color = (i == activeAxis) ? QColor(Qt::white) : axisColor[i];
+            const QColor color = (i == activeAxis) ? QColor(Qt::white) : axisColor[i];
 
-            p.setPen(Qpen(color, 3));
+            p.setPen(QPen(color, 3));
             p.drawLine(center, tip);
             p.setBrush(color);
             p.drawEllipse(tip, 6, 6);
@@ -72,84 +72,93 @@ protected:
         p.drawEllipse(center, 6, 6);
 
         p.setPen(QColor("#dce3eb"));
-        p.drawText(14, heigth() - 14, QString("X % 1    Y%1    Z%3 cm")) .arg(offset.x(), 0,'f',1) .arg(offset.y(), 0, 'f', 1) .arg(offset.z(),0, 'f', 1);
+        p.drawText(14, height() - 14, QString("X % 1    Y%1    Z%3 cm") .arg(offset.x(), 0,'f',1) .arg(offset.y(), 0, 'f', 1) .arg(offset.z(),0, 'f', 1));
     }
 
     void mouseMoveEvent(QMouseEvent *event) override
     {
-        const QpointF mouse = event->position();
-        const QpointF delta = mouse - lastMouse;
+        const QPointF mouse = event->position();
+        const QPointF delta = mouse - lastMouse;
         lastMouse = mouse;
 
         if (activeAxis >= 0 && event ->buttons().testFlag(Qt::LeftButton))
         {
-            const QpointF axis = project(axes[activeAxis]) - project({});
+            const QPointF axis = project(axes[activeAxis]) - project({});
             offset[activeAxis] += QPointF::dotProduct(delta, axis) / QPointF::dotProduct(axis,axis);
         }
-        else if (event->buttons().testFlags(Qt::RigthButton))
+        else if (event->buttons().testFlags(Qt::RightButton))
         {
             yaw += delta.x() * 0.012;
         }
         setCursor(activeAxis >= 0 || hitAxis(mouse) >= 0 ? Qt::SizeAllCursor : Qt::ArrowCursor);
 
-        if (activeAxis >=0 || event->buttons().testFlag(Qt::RigthButton))
+        if (activeAxis >=0 || event->buttons().testFlag(Qt::RightButton))
         {
             update();
         }
     }
-    void mouseReleaseEvent(QmouseEvent *) override
+    void mouseReleaseEvent(QMouseEvent *) override
     {
         activeAxis = -1;
         update();
     }
 private:
-    struct Ring {float x, y , z, width, dept;};
+    struct Ring {float x, y , z, width, depth;};
 
-    struct Face {QPolygonF polygon; float dept; Qcolor color;};
+    struct Face {QPolygonF polygon; float depth; QColor color;};
 
     Garment garment = Garment::Jacket;
-    Qvector3D offset;
-    std::array<QVecotr3D, 6> postition{};
+    QVector3D offset;
+    std::array<QVector3D, 6> positions{};
     QPointF lastMouse;
     double yaw = 0.48;
     int activeAxis = -1;
 
-    const std::array<Qvecotor3D, 3> axes =
+    const std::array<QVector3D, 3> axes =
     {
         {
             {1,0,0}, {0,1,0}, {0,0,1}
         }
     };
-    const std::array<QColor &v> axisColor
+    const std::array<QColor, 3> axisColor
     {{
             QColor("#ff7979"), QColor("#7bd79b"), QColor("#79adff")
     }};
 
-    QPointF project(const Qvector3D &V) const
+    QPointF project(const QVector3D &v) const
     {
-        const double scale = std::min(width() / 110.0, heigth() / 97.0) * (garment == Garment::Boots ? 1.4 : 1.0);
+        const double scale = std::min(width() / 110.0, height() / 97.0) * (garment == Garment::Boots ? 1.4 : 1.0);
         const double side = std::sin(yaw) *v.x() - std::cos(yaw) * v.y();
         const double towardCamera = std::sin(yaw) * v.x() - std::cos(yaw) * v.y();
 
         return {
-            width() * 0.5 + side * scale, heigth() * 0.80 + (0.28 * towardCamera - 0.96 * v.z()) * scale
+            width() * 0.5 + side * scale, height() * 0.80 + (0.28 * towardCamera - 0.96 * v.z()) * scale
         };
+    }
+    QPointF gizmoCenter() const
+    {
+        const float z = garment == Garment::Boots ? 12.f : 32.f;
+
+        return project(offset + QVector3D(0, 0, z));
     }
     QPointF axisTip(int i) const
     {
-        const QpointF direction = project(axes[i]) - project({});
+        const QPointF direction = project(axes[i]) - project({});
         const double length = std::hypot(direction.x(), direction.y());
-        return gimzoCenter() + direction * (55.0 / length);
+        return gizmoCenter() + direction * (55.0 / length);
     }
 
-    int hitAxis(QpointF mouse) const {
+    int hitAxis(QPointF mouse) const {
         int closest = -1;
         double best = 10.0;
 
         for (int i = 0; i < 3; ++i)
         {
             const QPointF line = axisTip(i) - gizmoCenter();
-            const double  t = std::clamp (OPointF::dotProduct(mosue - gizmoCenter() + t * line) / QPointF::dotProduct(line, line), 0.18, 1.0);
+            const double  t = std::clamp (QPointF::dotProduct(mouse - gizmoCenter(), line) / QPointF::dotProduct(line, line), 0.18, 1.0);
+
+            const QPointF delta = mouse - (gizmoCenter() + t * line);
+            const double distance = std::hypot(delta.x(), delta.y());
 
             if (distance < best)
             {
@@ -159,7 +168,7 @@ private:
         }
         return closest;
     }
-    void drawGarment(QpPainter &p) const
+    void drawGarment(QPainter &p) const
     {
         std::vector<Face> faces;
 
@@ -193,7 +202,7 @@ private:
                 for (const auto &vertex : vertices)
                 {
                     face.polygon << project(vertex);
-                    face.depth += 0.96 * (std::sin(yaw) * vertex.x() - std::cos(yaw) * vertex.y() + 0.28 vertex.z(); );
+                    face.depth += 0.96 * (std::sin(yaw) * vertex.x() - std::cos(yaw) * vertex.y() + 0.28 vertex.z();
                 }
                 faces.push_back(face);
             }
@@ -201,20 +210,20 @@ private:
     }
 };
 
-const std::array<QColor, 6> fabric{
+const std::array<QColor, 6> fabrics {
     {
         QColor("#a9c8e4"), QColor("#aa97e0"), QColor("#6695C2"), QColor("#d08f68", QColor("#879875", QColor("#a07959")))
     };
 const QColor fabric = fabric[static_cast<int>(garment)];
 
- if (garment == Garment::Boots)
- {
-     for (float x : (-9.f , 0.f))
+ if (garment == Garment::Boots) {
+     for (float x : (-9.f , 9.f))
      {
-         part({{x, -4, 0,7, 14}; {x, -4, 3, 7, 14}}, QColor("#42464b"));
+         part({{x, -4, 0,7, 14}, {x, -4, 3, 7, 14}}, QColor("#42464b"));
 
          part({{x, -4, 3, 7, 14}, {x, -4, 7, 6.8f, 13}, {x, 1, 12 , 5.5f, 7}, {x, 1 , 26, 6, 7}}, fabric);
      }
+ }
      else
      {
          /*Torso*/
@@ -225,11 +234,41 @@ const QColor fabric = fabric[static_cast<int>(garment)];
              const bool shortSleeve = garment == Garment::Tee;
              for (float side : {-1.f, 1.f})
              {
+                 const float cuff = side * (shortSleeve ? 26.f : 31.f);
 
-             }
-             {
-
+                 part({{cuff, 0, shortSleeve ? 38.f : 9.f, 5, 6}, {side * 24, 0, 44, 7, 8}, {side * 16, 0, 55, 7, 8}}, fabric);
              }
          }
+
+         /*Front pockets*/
+         if (garment == Garment::Vest || garment == Garment::Jacket)
+         {
+             const float z = garment == Garment::Vest ? 23.f : 36.f;
+
+             for (float x : {-9.f, 9.f})
+             {
+                 part({{x, -9.8f, z, 4.5f, 1.7f}, {x, -10.3f, z + 9, 4.8f, 1.9f}, {x, -10.3f, z + 10, 4.8f, 1.9f}}, fabric.darker(125));
+             }
+         }
+
+         const float collar = garment == Garment::Sweater ? 68.f : 64.f;
+         part({{0, 0, 61, 7.6f, 6.5f}, {0, 0, collar, 7, 6}}, fabric.darker(125));
+
+         if (garment == Garment::Jacket || garment == Garment::Shirt)
+         {
+             part({{0, -10, 4, 0.8f, 0.6f}, {0, 12, 48, 0.8f, 0.6f}, {0, -6, 62, 0.8f, 0.6f}, {0, -6, 62, 0.8f, 0.6f}}, fabric.darker(160));
+         }
      }
- }}
+
+     std::sort(faces.begin(), faces.end(), [](const Face &a, const Face &b)
+     {
+         return a.depth < b.depth;
+     });
+
+     for (const auto &face : faces)
+     {
+         p.setPen(QPen(face.color, 0.6));
+         p.setBrush(face.color);
+         p.drawPolygon(face.polygon);
+     }
+ };
