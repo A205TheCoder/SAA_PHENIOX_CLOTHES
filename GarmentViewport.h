@@ -168,30 +168,26 @@ private:
         }
         return closest;
     }
-    void drawGarment(QPainter &p) const
-    {
+    void drawGarment(QPainter &p) const {
         std::vector<Face> faces;
+            /*Join succesive epllipetical rings to from a grament part*/
+            auto part = [&](std::initializer_list<Ring> rings, QColor fabric) {
+                constexpr int sides = 20;
 
-        /*Join succesive epllipetical rings to from a grament part*/
-        auto part = [&](std::initializer_list<Ring> rings, QColor fabric)
-        {
-          constexpr int sides = 20;
+                auto point = [&](const Ring &r, int i)
+                {
+                    const double angle = 6.283185307 * i / sides;
 
-         auto point = [&](const Ring &r, int i)
-         {
-           const double angle = 6.283185307 * i / sides;
+                    return offset + QVector3D (r.x + r.width * std::cos(angle), r.y + r.depth * std::sin(angle), r.z);
+                };
 
-          return offset + QVector3D (r.x + r.width * std::cos(angle), r.y + r.depth * std::sin(angle), r.z);
-         };
-        };
-
-        for (auto q = rings.begin(), b = a + 1; b != rings.end(); ++a, ++b)
+        for (auto a = rings.begin(), b = a + 1; b != rings.end(); ++a, ++b)
         {
             for (int i = 0; i < sides; ++i)
             {
                 const QVector3D vertices[] =
                 {
-                    point(*a, i), point(*a, i + 1), point(*b, i +1), point(*b, i);
+                    point(*a, i), point(*a, i + 1), point(*b, i +1), point(*b, i)
                 };
 
                 const auto normal = QVector3D::normal(vertices[1] - vertices[0], vertices[3] - vertices[0]);
@@ -202,73 +198,71 @@ private:
                 for (const auto &vertex : vertices)
                 {
                     face.polygon << project(vertex);
-                    face.depth += 0.96 * (std::sin(yaw) * vertex.x() - std::cos(yaw) * vertex.y() + 0.28 vertex.z();
+                    face.depth += 0.96 * (std::sin(yaw) * vertex.x() - std::cos(yaw) * vertex.y()) + 0.28 * vertex.z();
                 }
                 faces.push_back(face);
             }
         }
-    }
-};
-
-const std::array<QColor, 6> fabrics {
-    {
-        QColor("#a9c8e4"), QColor("#aa97e0"), QColor("#6695C2"), QColor("#d08f68", QColor("#879875", QColor("#a07959")))
     };
-const QColor fabric = fabric[static_cast<int>(garment)];
 
- if (garment == Garment::Boots) {
-     for (float x : (-9.f , 9.f))
-     {
-         part({{x, -4, 0,7, 14}, {x, -4, 3, 7, 14}}, QColor("#42464b"));
+const std::array<QColor, 6> fabrics{
+    {
+        QColor("#a9c8e4"), QColor("#aa97e0"), QColor("#6695C2"), QColor("#d08f68"), QColor("#879875"), QColor("#a07959")}};
+    const QColor fabric = fabrics[static_cast<int>(garment)];
 
-         part({{x, -4, 3, 7, 14}, {x, -4, 7, 6.8f, 13}, {x, 1, 12 , 5.5f, 7}, {x, 1 , 26, 6, 7}}, fabric);
-     }
- }
-     else
-     {
-         /*Torso*/
-         part({{0, 0, 4, 17, 10}, {0, 0, 24, 16, 10}, {0, 0, 48, 20, 12}, {0, 0, 48, 20, 12}, {0, 0, 56, 18, 9}, {0, 0, 62, 7, 6}}, fabric);
+    if (garment == Garment::Boots) {
+        for (float x : {-9.f , 9.f})
+        {
+            part({{x, -4, 0,7, 14}, {x, -4, 3, 7, 14}}, QColor("#42464b"));
 
-         if (garment != Garment::Vest)
-         {
-             const bool shortSleeve = garment == Garment::Tee;
-             for (float side : {-1.f, 1.f})
-             {
-                 const float cuff = side * (shortSleeve ? 26.f : 31.f);
+            part({{x, -4, 3, 7, 14}, {x, -4, 7, 6.8f, 13}, {x, 1, 12 , 5.5f, 7}, {x, 1 , 26, 6, 7}}, fabric);
+        }
+    }
+    else
+    {
+        /*Torso*/
+        part({{0, 0, 4, 17, 10}, {0, 0, 24, 16, 10}, {0, 0, 48, 20, 12}, {0, 0, 48, 20, 12}, {0, 0, 56, 18, 9}, {0, 0, 62, 7, 6}}, fabric);
 
-                 part({{cuff, 0, shortSleeve ? 38.f : 9.f, 5, 6}, {side * 24, 0, 44, 7, 8}, {side * 16, 0, 55, 7, 8}}, fabric);
-             }
-         }
+        if (garment != Garment::Vest)
+        {
+            const bool shortSleeve = garment == Garment::Tee;
+            for (float side : {-1.f, 1.f})
+            {
+                const float cuff = side * (shortSleeve ? 26.f : 31.f);
 
-         /*Front pockets*/
-         if (garment == Garment::Vest || garment == Garment::Jacket)
-         {
-             const float z = garment == Garment::Vest ? 23.f : 36.f;
+                part({{cuff, 0, shortSleeve ? 38.f : 9.f, 5, 6}, {side * 24, 0, 44, 7, 8}, {side * 16, 0, 55, 7, 8}}, fabric);
+            }
+        }
 
-             for (float x : {-9.f, 9.f})
-             {
-                 part({{x, -9.8f, z, 4.5f, 1.7f}, {x, -10.3f, z + 9, 4.8f, 1.9f}, {x, -10.3f, z + 10, 4.8f, 1.9f}}, fabric.darker(125));
-             }
-         }
+        /*Front pockets*/
+        if (garment == Garment::Vest || garment == Garment::Jacket)
+        {
+            const float z = garment == Garment::Vest ? 23.f : 36.f;
 
-         const float collar = garment == Garment::Sweater ? 68.f : 64.f;
-         part({{0, 0, 61, 7.6f, 6.5f}, {0, 0, collar, 7, 6}}, fabric.darker(125));
+            for (float x : {-9.f, 9.f})
+            {
+                part({{x, -9.8f, z, 4.5f, 1.7f}, {x, -10.3f, z + 9, 4.8f, 1.9f}, {x, -10.3f, z + 10, 4.8f, 1.9f}}, fabric.darker(125));
+            }
+        }
 
-         if (garment == Garment::Jacket || garment == Garment::Shirt)
-         {
-             part({{0, -10, 4, 0.8f, 0.6f}, {0, 12, 48, 0.8f, 0.6f}, {0, -6, 62, 0.8f, 0.6f}, {0, -6, 62, 0.8f, 0.6f}}, fabric.darker(160));
-         }
-     }
+        const float collar = garment == Garment::Sweater ? 68.f : 64.f;
+        part({{0, 0, 61, 7.6f, 6.5f}, {0, 0, collar, 7, 6}}, fabric.darker(125));
 
-     std::sort(faces.begin(), faces.end(), [](const Face &a, const Face &b)
-     {
-         return a.depth < b.depth;
-     });
+        if (garment == Garment::Jacket || garment == Garment::Shirt)
+        {
+            part({{0, -10, 4, 0.8f, 0.6f}, {0, 12, 48, 0.8f, 0.6f}, {0, -6, 62, 0.8f, 0.6f}, {0, -6, 62, 0.8f, 0.6f}}, fabric.darker(160));
+        }
+    }
 
-     for (const auto &face : faces)
-     {
-         p.setPen(QPen(face.color, 0.6));
-         p.setBrush(face.color);
-         p.drawPolygon(face.polygon);
-     }
- };
+    std::sort(faces.begin(), faces.end(), [](const Face &a, const Face &b) {
+        return a.depth < b.depth;
+    });
+
+    for (const auto &face : faces)
+    {
+        p.setPen(QPen(face.color, 0.6));
+        p.setBrush(face.color);
+        p.drawPolygon(face.polygon);
+    }
+}
+};
